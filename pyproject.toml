@@ -1,6 +1,6 @@
 [project]
 name = "patch-package"
-version = "0.1.4"
+version = "0.1.5"
 description = "Automatically generate and apply patches to fix installed packages"
 readme = "README.md"
 requires-python = ">=3.8"
