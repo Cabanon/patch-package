@@ -51,7 +51,17 @@ def main(args=None):
             nargs="?",
             help="The name of the package to create a patch for",
         )
+        parser.add_argument(
+            "-e",
+            "--extension",
+            action="append",
+            default=[],
+            metavar="EXT",
+            help="Only compare files with this extension (e.g. -e py -e js). "
+            "Can be repeated. Default: all text files.",
+        )
         parsed = parser.parse_args(args)
+        extensions = {e if e.startswith(".") else "." + e for e in parsed.extension}
 
         if parsed.package_name:
             try:
@@ -90,16 +100,30 @@ def main(args=None):
             print("Comparing files...")
             output = ""
             for file in files(parsed.package_name):
-                if file.suffix != ".py":
+                if extensions and file.suffix not in extensions:
+                    continue
+                if (
+                    file.parts[0] == ".."
+                    or file.suffix == ".pyc"
+                    or "__pycache__" in file.parts
+                    or file.parts[0].endswith((".dist-info", ".egg-info"))
+                ):
+                    continue
+                original_file = Path(temp_dir, file)
+                if not original_file.is_file():
+                    print(f"Ignoring file {file} because it is not in the original package.")
                     continue
                 try:
-                    patched_lines = file.read_text(encoding="utf-8").splitlines(True)
+                    patched_bytes = file.locate().read_bytes()
+                    original_bytes = original_file.read_bytes()
+                    if b"\0" in patched_bytes or b"\0" in original_bytes:
+                        raise UnicodeDecodeError("utf-8", b"", 0, 1, "binary")
+                    patched_lines = patched_bytes.decode("utf-8").splitlines(True)
+                    original_lines = original_bytes.decode("utf-8").splitlines(True)
                 except UnicodeDecodeError:
-                    print(f"Ignoring file {file} because it is not UTF-8 encoded.")
+                    if patched_bytes != original_bytes:
+                        print(f"Ignoring file {file} because it is binary or not UTF-8 encoded.")
                     continue
-                original_lines = (
-                    Path(temp_dir, file).read_text(encoding="utf-8").splitlines(True)
-                )
                 diff = list(
                     unified_diff(
                         original_lines,

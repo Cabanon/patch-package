@@ -22,6 +22,10 @@ Make a change in one of your installed package and then generate the correspondi
 
     patch-package <package-name>
 
+All text files of the package are compared by default (binary files are skipped). To limit the comparison to specific file types, pass `-e`/`--extension` (repeatable)
+
+    patch-package <package-name> -e py -e js
+
 Then when reinstalling the package you can apply back your patches
 
     patch-package

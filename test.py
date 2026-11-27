@@ -36,6 +36,16 @@ class PatchTest(unittest.TestCase):
         print("=======")
         self.assertEqual(test_file.read_text(), "".join(modified_lines))
 
+    def test_extension_filter(self):
+        subprocess.check_call([sys.executable, "-m", "pip", "install", test_package])
+        lines = test_file.read_text().splitlines(True)
+        lines[5] = "MOUHAHAHA\n"
+        test_file.write_text("".join(lines))
+        main([test_package, "-e", "js"])
+        self.assertFalse(Path("patches").exists())
+        main([test_package, "-e", "py"])
+        self.assertTrue(any(Path("patches").glob("*.patch")))
+
     def test_pkg_match(self):
         subprocess.check_call(
             [sys.executable, "-m", "pip", "install", "jaraco.classes"]
